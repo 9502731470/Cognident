@@ -20,7 +20,7 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div className="footer-brand">
-          <img src={config.logo} alt="Cognident" style={{ width: 200 }} />
+          <img src={config.logo} alt="Cognident" />
         </div>
         <div>
           <h5>Quick Links</h5>
