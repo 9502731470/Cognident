@@ -287,48 +287,83 @@ function renderBlogCategory(page: PageEntry, slug: string) {
   const postSlugs = blogCategoryPostSlugs[categorySlug];
   if (!postSlugs) return null;
 
+  const cards = renderBlogPostCards(postSlugs);
+  const title = page.meta.title.replace(/ Archives - cognident$/i, '');
+
+  return (
+    <main className="container section blog-archive">
+      <h1 className="blog-archive__title">Category: {title}</h1>
+      <div className="blog-archive__grid">{cards}</div>
+    </main>
+  );
+}
+
+const blogLandingCategories: Record<string, string> = {
+  'lets-talk-mental-health-psychiatry': 'let-s-talk-mental-health',
+  'smile-secrets-by-dr-harshitha': 'smile-secrets-by-dr-harshitha',
+};
+
+function renderBlogLanding(page: PageEntry, slug: string) {
+  const categorySlug = blogLandingCategories[slug];
+  const postSlugs = blogCategoryPostSlugs[categorySlug];
+  if (!postSlugs) return null;
+
+  const title = page.sections.find(
+    (section) => section.type === 'heading' && section.level === 1,
+  );
+  if (!title || title.type !== 'heading') return null;
+
+  return (
+    <>
+      <PageHero title={title.text} />
+      <main className="container section blog-archive">
+        <div className="blog-archive__grid">{renderBlogPostCards(postSlugs)}</div>
+      </main>
+    </>
+  );
+}
+
+function renderBlogPostCards(postSlugs: string[]) {
   const postsBySlug = new Map(
     allPosts.map(([postPath, post]) => [postPath.replace(/^blogs\//, ''), post]),
   );
-  const title = page.meta.title.replace(/ Archives - cognident$/i, '');
   const posts = postSlugs.flatMap((postSlug) => {
     const post = postsBySlug.get(postSlug);
     return post ? [{ postSlug, post }] : [];
   });
 
   return (
-    <main className="container section blog-archive">
-      <h1 className="blog-archive__title">Category: {title}</h1>
-      <div className="blog-archive__grid">
-        {posts.map(({ postSlug, post }) => {
-          const title = blogArchiveTitles[postSlug]
-            ?? post.meta.title.replace(/\s+-\s+cognident$/i, '');
-          const excerpt = post.meta.description
-            || post.post.find((block) => block.type === 'p')?.text
-            || '';
-          return (
-            <article className="card blog-archive__card" key={postSlug}>
-              {post.postMeta.featuredImage && (
-                <a href={`/blogs/${postSlug}/`}>
-                  <img
-                    className="card__img"
-                    src={post.postMeta.featuredImage}
-                    alt={title}
-                    loading="lazy"
-                  />
-                </a>
-              )}
-              <div className="card__body">
-                <h2 className="card__title">
-                  <a href={`/blogs/${postSlug}/`}>{title}</a>
-                </h2>
-                {excerpt && <p className="card__text">{excerpt}</p>}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </main>
+    posts.map(({ postSlug, post }) => {
+      const title = blogArchiveTitles[postSlug]
+        ?? post.meta.title.replace(/\s+-\s+cognident$/i, '');
+      const excerpt = post.meta.description
+        || post.post.find((block) => block.type === 'p')?.text
+        || '';
+      const href = `/blogs/${postSlug}/`;
+      return (
+        <article className="card blog-archive__card" key={postSlug}>
+          {post.postMeta.featuredImage && (
+            <a href={href}>
+              <img
+                className="card__img"
+                src={post.postMeta.featuredImage}
+                alt={title}
+                loading="lazy"
+              />
+            </a>
+          )}
+          <div className="card__body">
+            <h2 className="card__title">
+              <a href={href}>{title}</a>
+            </h2>
+            {excerpt && <p className="card__text">{excerpt}</p>}
+            <a className="link-more" href={href} aria-label={`Read more about ${title}`}>
+              Read More »
+            </a>
+          </div>
+        </article>
+      );
+    })
   );
 }
 
@@ -462,6 +497,9 @@ export default function PageRenderer({ page, children }: { page: PageEntry; chil
     const archive = renderBlogCategory(page, page.url.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').slice(-2).join('/'));
     if (archive) return <>{archive}{children}</>;
   }
+
+  const blogLanding = renderBlogLanding(page, slug);
+  if (blogLanding) return <>{blogLanding}{children}</>;
 
   if (slug === 'about-us') {
     const aboutPage = renderAboutPage(bodySections);
